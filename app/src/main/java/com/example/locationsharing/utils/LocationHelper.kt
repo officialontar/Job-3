@@ -8,9 +8,14 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 class LocationHelper(private val context: Context) {
 
-    private val client = LocationServices.getFusedLocationProviderClient(context)
-    private val firestore = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance()
+    private val client =
+        LocationServices.getFusedLocationProviderClient(context)
+
+    private val firestore =
+        FirebaseFirestore.getInstance()
+
+    private val auth =
+        FirebaseAuth.getInstance()
 
     private val request = LocationRequest.Builder(
         Priority.PRIORITY_HIGH_ACCURACY,
@@ -19,7 +24,9 @@ class LocationHelper(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     fun startLocationUpdates() {
+
         if (auth.currentUser == null) return
+
         client.requestLocationUpdates(
             request,
             callback,
@@ -28,16 +35,27 @@ class LocationHelper(private val context: Context) {
     }
 
     private val callback = object : LocationCallback() {
+
         override fun onLocationResult(result: LocationResult) {
+
             val loc = result.lastLocation ?: return
-            val uid = auth.currentUser?.uid ?: return
+
+            val user = auth.currentUser ?: return
+
+            val uid = user.uid
+
+            val data = hashMapOf(
+                "uid" to uid,
+                "displayName" to (user.displayName ?: "User"),
+                "email" to (user.email ?: ""),
+                "latitude" to loc.latitude,
+                "longitude" to loc.longitude
+            )
 
             firestore.collection("users")
                 .document(uid)
-                .update(
-                    "latitude", loc.latitude,
-                    "longitude", loc.longitude
-                )
+                .set(data, com.google.firebase.firestore.SetOptions.merge())
+
         }
     }
 }
